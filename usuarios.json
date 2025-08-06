@@ -1,0 +1,20 @@
+[
+  {
+    "username": "lll",
+    "password": "$2b$10$ONQsLGi5zo/EumVH.4WVF.Vg0Smp.UJsubR2d0MBbHoakBkIeJiPu",
+    "aprovado": true,
+    "admin": true
+  },
+  {
+    "username": "admin",
+    "password": "$2b$10$RdSaVbyIN8gPTVuJiPGX8OrDbVk2sUXojLQeVXKWZsy72ntTn4KRO",
+    "aprovado": true,
+    "admin": true
+  },
+  {
+    "username": "kkkk",
+    "password": "$2b$10$.nfc6hhwtxGVP0i2H9CyPOGs4oCm05oWx/wk0ItdXpk7Q7JgUn60K",
+    "aprovado": true,
+    "admin": false
+  }
+]

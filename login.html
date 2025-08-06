@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - Biblioteca do Mestre</title>
+  <style>
+    body {
+      font-family: 'Georgia', serif;
+      background: linear-gradient(135deg, #3b2f2f, #1a1414);
+      color: #f5e6ca;
+      max-width: 400px;
+      margin: 80px auto;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.8);
+      text-align: center;
+    }
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: none;
+      font-size: 1rem;
+      background-color: #5a4632;
+      color: #f5e6ca;
+      box-shadow: inset 1px 1px 4px #eeeeee;
+    }
+    input:focus {
+      outline: none;
+      background-color: #6d583f;
+      color: #fff8d9;
+      box-shadow: 0 0 10px #d4af37;
+    }
+    button {
+      background: linear-gradient(135deg, #d4af37, #a67c00);
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(212, 175, 55, 0.7);
+      border: 2px solid #a67c00;
+    }
+    button:hover {
+      background: linear-gradient(135deg, #a67c00, #d4af37);
+      color: #382b2b;
+      box-shadow: 0 6px 15px rgba(212, 175, 55, 1);
+    }
+    .message {
+      margin: 10px 0;
+      font-weight: bold;
+    }
+    .tabs {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+    }
+    .tab {
+      padding: 10px 20px;
+      cursor: pointer;
+      background-color: #3a2f1a;
+      border: 2px solid #d4af37;
+      border-bottom: none;
+      margin: 0 5px;
+      border-radius: 12px 12px 0 0;
+      color: #f5e6ca;
+      font-weight: 600;
+    }
+    .tab.active {
+      background-color: #d4af37;
+      color: #3a2f1a;
+      font-weight: 700;
+    }
+    form {
+      background: #3e2c1c;
+      padding: 20px;
+      border-radius: 0 12px 12px 12px;
+      border: 3px solid #d4af37;
+      box-shadow: inset 0 0 15px #a67c00;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📚 Biblioteca do Mestre</h1>
+
+  <div class="tabs">
+    <div id="tab-login" class="tab active">Login</div>
+    <div id="tab-register" class="tab">Registrar</div>
+  </div>
+
+  <!-- Formulário Login -->
+  <form id="form-login">
+    <input type="text" id="login-username" placeholder="Usuário" required />
+    <input type="password" id="login-password" placeholder="Senha" required />
+    <button type="submit">Entrar</button>
+    <div id="login-msg" class="message"></div>
+  </form>
+
+  <!-- Formulário Registro -->
+  <form id="form-register" style="display:none;">
+    <input type="text" id="register-username" placeholder="Usuário" required />
+    <input type="password" id="register-password" placeholder="Senha" required />
+    <button type="submit">Registrar</button>
+    <div id="register-msg" class="message"></div>
+  </form>
+
+<script>
+  const tabLogin = document.getElementById('tab-login');
+  const tabRegister = document.getElementById('tab-register');
+  const formLogin = document.getElementById('form-login');
+  const formRegister = document.getElementById('form-register');
+
+  tabLogin.onclick = () => {
+    tabLogin.classList.add('active');
+    tabRegister.classList.remove('active');
+    formLogin.style.display = 'block';
+    formRegister.style.display = 'none';
+  };
+
+  tabRegister.onclick = () => {
+    tabRegister.classList.add('active');
+    tabLogin.classList.remove('active');
+    formRegister.style.display = 'block';
+    formLogin.style.display = 'none';
+  };
+
+  formLogin.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value.trim();
+    const msg = document.getElementById('login-msg');
+    msg.textContent = '';
+
+    try {
+      const res = await fetch('http://localhost:3000/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      
+      if (!res.ok) {
+        msg.textContent = data.error || 'Erro no login';
+        return;
+      }
+      // Salvar token e admin no localStorage
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('admin', data.admin);
+      // Redirecionar para a biblioteca
+      window.location.href = 'index.html';
+    } catch (err) {
+      msg.textContent = 'Erro ao conectar ao servidor';
+    }
+  });
+
+  formRegister.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const username = document.getElementById('register-username').value.trim();
+    const password = document.getElementById('register-password').value.trim();
+    const msg = document.getElementById('register-msg');
+    msg.textContent = '';
+
+    try {
+      const res = await fetch('http://localhost:3000/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.error || 'Erro no registro';
+        return;
+      }
+      msg.textContent = data.message;
+    } catch (err) {
+      msg.textContent = 'Erro ao conectar ao servidor';
+    }
+  });
+</script>
+
+</body>
+</html>

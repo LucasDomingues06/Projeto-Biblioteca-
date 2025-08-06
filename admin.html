@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Painel do Administrador - Biblioteca do Mestre</title>
+  <style>
+    body {
+      font-family: 'Georgia', serif;
+      background: linear-gradient(135deg, #2b2720, #1a1813);
+      color: #f5e6ca;
+      max-width: 600px;
+      margin: 50px auto;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 40px rgba(0,0,0,0.8);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 30px;
+      color: #d4af37;
+      text-shadow: 0 0 8px #d4af37;
+    }
+    #logout-btn {
+      background: #a67c00;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 8px;
+      color: #3a2f1a;
+      font-weight: bold;
+      cursor: pointer;
+      float: right;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 10px rgba(212, 175, 55, 0.7);
+    }
+    #logout-btn:hover {
+      background: #d4af37;
+      box-shadow: 0 6px 15px rgba(212, 175, 55, 1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 30px;
+    }
+    th, td {
+      padding: 12px;
+      border: 1px solid #d4af37;
+      text-align: left;
+    }
+    th {
+      background: #d4af37;
+      color: #3a2f1a;
+      text-shadow: none;
+    }
+    button.aprovar {
+      background: #5a8a32;
+      border: none;
+      padding: 6px 12px;
+      color: white;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      box-shadow: 0 3px 8px rgba(90, 138, 50, 0.7);
+      transition: background 0.3s ease;
+    }
+    button.aprovar:hover {
+      background: #83b441;
+    }
+    #msg {
+      font-weight: bold;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <button id="logout-btn">Logout</button>
+  <h1>⚙️ Painel do Administrador</h1>
+
+  <div id="msg"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Usuário</th>
+        <th>Ação</th>
+      </tr>
+    </thead>
+    <tbody id="usuarios-pendentes-tbody">
+      <!-- Usuários pendentes serão inseridos aqui -->
+    </tbody>
+  </table>
+
+<script>
+  const token = localStorage.getItem('token');
+  const admin = localStorage.getItem('admin');
+  const msg = document.getElementById('msg');
+  const tbody = document.getElementById('usuarios-pendentes-tbody');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  if (!token || admin !== 'true') {
+    // Se não estiver logado como admin, redireciona para login
+    window.location.href = 'login.html';
+  }
+
+  logoutBtn.onclick = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('admin');
+    window.location.href = 'login.html';
+  };
+
+  async function carregarUsuariosPendentes() {
+    msg.textContent = 'Carregando usuários pendentes...';
+    tbody.innerHTML = '';
+
+    try {
+      const res = await fetch('http://localhost:3000/usuarios-pendentes', {
+        headers: {
+          'Authorization': 'Bearer ' + token
+        }
+      });
+
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          msg.textContent = 'Acesso negado. Faça login novamente.';
+          setTimeout(() => {
+            localStorage.clear();
+            window.location.href = 'login.html';
+          }, 3000);
+          return;
+        }
+        msg.textContent = 'Erro ao carregar usuários pendentes.';
+        return;
+      }
+
+      const usuarios = await res.json();
+
+      if (usuarios.length === 0) {
+        msg.textContent = 'Nenhum usuário pendente para aprovar.';
+        return;
+      }
+
+      msg.textContent = '';
+
+      usuarios.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${u.username}</td>
+          <td><button class="aprovar" data-username="${u.username}">Aprovar</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Adiciona eventos para aprovar
+      document.querySelectorAll('button.aprovar').forEach(btn => {
+        btn.onclick = () => aprovarUsuario(btn.dataset.username);
+      });
+
+    } catch (err) {
+      msg.textContent = 'Erro ao conectar ao servidor.';
+      console.error(err);
+    }
+  }
+
+  async function aprovarUsuario(username) {
+    msg.textContent = `Aprovando usuário ${username}...`;
+
+    try {
+      const res = await fetch('http://localhost:3000/aprovar-usuario', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + token
+        },
+        body: JSON.stringify({ username })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        msg.textContent = data.error || 'Erro ao aprovar usuário.';
+        return;
+      }
+
+      msg.textContent = data.message;
+      // Atualiza lista
+      carregarUsuariosPendentes();
+
+    } catch (err) {
+      msg.textContent = 'Erro ao conectar ao servidor.';
+      console.error(err);
+    }
+  }
+
+  // Carregar lista ao abrir a página
+  carregarUsuariosPendentes();
+
+</script>
+</body>
+</html>

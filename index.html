@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Biblioteca do Mestre</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <h1>📚 Biblioteca Digital do Mestre</h1>
+
+  <input type="text" id="busca" placeholder="🔍 Buscar por título..." />
+
+  <form id="formLivro" enctype="multipart/form-data">
+    <h2>Adicionar novo livro</h2>
+
+    <input type="text" id="titulo" placeholder="Título do livro" required />
+    <input type="text" id="autor" placeholder="Autor" required />
+    <input type="text" id="categoria" placeholder="Categoria" required />
+
+    <label for="capa">📷 Escolha a imagem da capa (opcional)</label>
+    <input type="file" id="capa" name="capa" accept="image/*" />
+
+    <label for="arquivo">📄 Escolha o arquivo PDF do livro (obrigatório)</label>
+    <input type="file" id="arquivo" name="arquivo" accept="application/pdf" required />
+
+    <button type="submit">Adicionar Livro</button>
+  </form>
+
+  <div id="filtros">
+    <button onclick="filtrarCategoria('Todos')">Todos</button>
+    <button onclick="filtrarCategoria('Tormenta')">Tormenta</button>
+    <button onclick="filtrarCategoria('Fábula Ultima')">Fábula Ultima</button>
+    <button onclick="filtrarCategoria('Ordem Paranormal')">Ordem Paranormal</button>
+    <button onclick="filtrarCategoria('Vampiro A Máscara')">Vampiro A Máscara</button>
+  </div>
+
+  <div id="listaLivros"></div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("Você precisa estar logado para acessar a biblioteca.");
+        window.location.href = "login.html";
+        return;
+      }
+
+      // Função para validar token via backend
+      async function validarToken() {
+        try {
+          const res = await fetch("http://localhost:3000/profile", {
+            headers: { Authorization: "Bearer " + token },
+          });
+          if (!res.ok) throw new Error("Token inválido");
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      const valido = await validarToken();
+      if (!valido) {
+        alert("Sessão expirada ou inválida. Faça login novamente.");
+        localStorage.removeItem("token");
+        localStorage.removeItem("admin");
+        window.location.href = "login.html";
+        return;
+      }
+
+      const form = document.getElementById("formLivro");
+      const lista = document.getElementById("listaLivros");
+      const busca = document.getElementById("busca");
+
+      let livros = JSON.parse(localStorage.getItem("livros")) || [];
+      exibirLivros(livros);
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const titulo = document.getElementById("titulo").value.trim();
+        const autor = document.getElementById("autor").value.trim();
+        const categoria = document.getElementById("categoria").value.trim();
+        const capaInput = document.getElementById("capa");
+        const arquivoInput = document.getElementById("arquivo");
+
+        if (!arquivoInput.files[0]) {
+          alert("Por favor, selecione o arquivo PDF do livro.");
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append("titulo", titulo);
+        formData.append("autor", autor);
+        formData.append("categoria", categoria);
+
+        if (capaInput.files[0]) {
+          formData.append("capa", capaInput.files[0]);
+        }
+
+        formData.append("arquivo", arquivoInput.files[0]);
+
+        try {
+          const response = await fetch("http://localhost:3000/upload", {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer " + token,
+            },
+            body: formData,
+          });
+
+          if (!response.ok) {
+            alert("Falha no upload do arquivo.");
+            return;
+          }
+
+          const data = await response.json();
+
+          const livro = {
+            titulo,
+            autor,
+            categoria,
+            capa: data.capaPath || "https://via.placeholder.com/200x250?text=Sem+Capa",
+            arquivo: data.arquivoPath,
+          };
+
+          livros.push(livro);
+          salvarLivros();
+          exibirLivros(livros);
+          form.reset();
+        } catch (error) {
+          alert("Erro ao enviar os arquivos: " + error.message);
+        }
+      });
+
+      busca.addEventListener("input", function () {
+        const termo = busca.value.toLowerCase();
+        const filtrados = livros.filter((livro) =>
+          livro.titulo.toLowerCase().includes(termo)
+        );
+        exibirLivros(filtrados);
+      });
+
+      window.filtrarCategoria = function (cat) {
+        if (cat === "Todos") {
+          exibirLivros(livros);
+        } else {
+          const filtrados = livros.filter((livro) => livro.categoria === cat);
+          exibirLivros(filtrados);
+        }
+      };
+
+      window.excluirLivro = function (index) {
+        if (confirm("Tem certeza que deseja excluir este livro?")) {
+          livros.splice(index, 1);
+          salvarLivros();
+          exibirLivros(livros);
+        }
+      };
+
+      function exibirLivros(listaLivros) {
+        listaLivros.sort((a, b) =>
+          a.titulo.localeCompare(b.titulo, "pt", { sensitivity: "base" })
+        );
+
+        lista.innerHTML = "";
+        listaLivros.forEach((livro, index) => {
+          const div = document.createElement("div");
+          div.classList.add("livro");
+
+          div.innerHTML = `
+            <img src="${livro.capa}" alt="Capa do livro" />
+            <h3>${livro.titulo}</h3>
+            <p>${livro.autor}</p>
+            <p><em>${livro.categoria}</em></p>
+            <a href="${livro.arquivo}" target="_blank">📖 Ler</a>
+            <a href="${livro.arquivo}" download>📥 Baixar</a>
+            <button onclick="excluirLivro(${index})">🗑 Excluir</button>
+          `;
+
+          lista.appendChild(div);
+        });
+      }
+
+      function salvarLivros() {
+        localStorage.setItem("livros", JSON.stringify(livros));
+      }
+    });
+  </script>
+
+</body>
+</html>

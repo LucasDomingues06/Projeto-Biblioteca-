@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Painel Admin - Biblioteca do Mestre</title>
+  <style>
+    body {
+      background: linear-gradient(135deg, #3b2f2f, #1a1414);
+      color: #f5e6ca;
+      font-family: 'Georgia', serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 50px rgba(0,0,0,0.8);
+    }
+    h1 {
+      color: #d4af37;
+      text-align: center;
+      text-shadow: 1px 1px 5px #6b5200;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+    }
+    li {
+      background: #4c3a1b;
+      margin: 10px 0;
+      padding: 12px 15px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 2px 2px 8px #3a2d11;
+    }
+    button {
+      background: linear-gradient(135deg, #d4af37, #a67c00);
+      font-weight: bold;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      color: #2e1f00;
+      box-shadow: 0 4px 10px rgba(212, 175, 55, 0.7);
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background: linear-gradient(135deg, #a67c00, #d4af37);
+      color: #382b2b;
+      box-shadow: 0 6px 15px rgba(212, 175, 55, 1);
+    }
+    #msg {
+      text-align: center;
+      font-weight: bold;
+      margin-bottom: 20px;
+      min-height: 20px;
+      color: #a7d45f;
+    }
+    #logout {
+      background-color: #7a1e1e;
+      color: #f5e6ca;
+      margin-top: 20px;
+      width: 100%;
+      padding: 12px;
+      font-weight: bold;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(122, 30, 30, 0.8);
+    }
+    #logout:hover {
+      background-color: #b22424;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Painel de Aprovação</h1>
+  <div id="msg"></div>
+  <ul id="listaPendentes"></ul>
+  <button id="logout">Sair</button>
+
+  <script>
+    const token = localStorage.getItem('token');
+    if (!token) {
+      alert('Você precisa estar logado como admin para acessar.');
+      window.location.href = 'login.html';
+    }
+
+    const listaPendentes = document.getElementById('listaPendentes');
+    const msg = document.getElementById('msg');
+    const logoutBtn = document.getElementById('logout');
+
+    async function carregarPendentes() {
+      msg.textContent = '';
+      try {
+        const res = await fetch('http://localhost:3000/usuarios-pendentes', {
+          headers: { Authorization: 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error('Falha ao carregar usuários pendentes');
+
+        const pendentes = await res.json();
+        if (pendentes.length === 0) {
+          listaPendentes.innerHTML = '<li>Nenhum usuário pendente.</li>';
+          return;
+        }
+
+        listaPendentes.innerHTML = '';
+        pendentes.forEach(u => {
+          const li = document.createElement('li');
+          li.textContent = u.username;
+          const btnAprovar = document.createElement('button');
+          btnAprovar.textContent = 'Aprovar';
+          btnAprovar.onclick = () => aprovarUsuario(u.username);
+          li.appendChild(btnAprovar);
+          listaPendentes.appendChild(li);
+        });
+      } catch (e) {
+        msg.textContent = 'Erro ao carregar usuários.';
+      }
+    }
+
+    async function aprovarUsuario(username) {
+      msg.textContent = '';
+      try {
+        const res = await fetch('http://localhost:3000/aprovar-usuario', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + token
+          },
+          body: JSON.stringify({ username })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          msg.textContent = data.error || 'Erro na aprovação.';
+          return;
+        }
+        msg.textContent = data.message;
+        carregarPendentes();
+      } catch {
+        msg.textContent = 'Erro na conexão.';
+      }
+    }
+
+    logoutBtn.onclick = () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('admin');
+      window.location.href = 'login.html';
+    };
+
+    carregarPendentes();
+  </script>
+
+</body>
+</html>
